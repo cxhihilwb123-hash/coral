@@ -13,7 +13,7 @@ SELECT schema_name, table_name, description, required_filters FROM coral.tables 
 -- List source-scoped table functions, such as provider-native search
 SELECT schema_name, function_name, description, arguments_json, result_columns_json FROM coral.table_functions ORDER BY schema_name, function_name;
 
--- Inspect columns for one visible table, including nullability and filter-only virtual columns
+-- Inspect columns for one visible table, including nullability, filter-only virtual columns, and nullable sample-derived stats when present
 {{COLUMNS_EXAMPLE}}
 ```
 
@@ -61,6 +61,7 @@ WHERE json_get_str(rules, 0, 'clauses', 0, 'values', 0) = 'phoebe-org';
 - Use each table function's `sql_call_example` from `list_catalog` or `search_catalog`, filling in the required arguments before querying it.
 - Do not quote the whole `schema.table` string. Write `github.pulls` or `"github"."pulls"`, not `"github.pulls"`.
 - Check `coral.tables.required_filters` and `coral.columns.is_required_filter` before querying tables that depend on filter-only inputs.
+- `coral.columns` may include `null_fraction`, `approx_distinct_count`, `stats_sample_count`, `stats_observed_at`, and `stats_precision`. These fields are nullable, may be based on observed samples, and should not be treated as exact unless `stats_precision = 'exact'`.
 - Cross-source joins work with standard SQL after source scans complete.
 - Use `LIKE` or `ILIKE` for SQL wildcard matching with `%` and `_`. `SIMILAR TO` uses regex-shaped patterns, so write `.*` instead of `%`, `.` instead of `_`, or escape literal percent/underscore characters as `\%` and `\_`.
 - Regex operators such as `~` and `~*` treat `%` and `_` as ordinary literal characters.
