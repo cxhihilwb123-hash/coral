@@ -102,7 +102,8 @@ pub use inputs::{
     ManifestOAuthClientSecretTransport, ManifestOAuthClientSpec, ManifestOAuthCredentialSpec,
     ManifestOAuthFlowKind, ManifestOAuthFlowSpec, ManifestOAuthPkceMode,
     ManifestOAuthRedirectUriPortMode, ManifestOAuthScopeDelimiter, ManifestOAuthScopeSpec,
-    ManifestOAuthScopesSpec, resolve_inputs,
+    ManifestOAuthScopesSpec, ManifestOAuthTokenRequestBodyFormat, ManifestOAuthTokenRequestHeader,
+    ManifestOAuthTokenRequestSpec, resolve_inputs,
 };
 pub use loader::load_manifest_path;
 pub use parser::{
