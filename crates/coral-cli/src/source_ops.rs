@@ -6,9 +6,9 @@ use coral_api::CORAL_ERROR_REASON_SOURCE_NOT_FOUND;
 use coral_api::v1::{
     CreateBundledSourceRequest, CreateBundledSourceWithCredentialsRequest, DeleteSourceRequest,
     DiscoverSourcesRequest, GetSourceInfoRequest, ImportSourceOAuthCredential, ImportSourceRequest,
-    ImportSourceResponse, ListSourcesRequest, QueryTestFailure, QueryTestSuccess, Source,
-    SourceInfo, SourceOrigin, SourceSecret, SourceVariable, ValidateSourceRequest,
-    ValidateSourceResponse, import_source_response, query_test_result,
+    ImportSourceResponse, ListSourcesRequest, OAuthCredentialInput, QueryTestFailure,
+    QueryTestSuccess, Source, SourceInfo, SourceOrigin, SourceSecret, SourceVariable,
+    ValidateSourceRequest, ValidateSourceResponse, import_source_response, query_test_result,
     source_input_spec::Input as ProtoSourceInput,
 };
 use coral_client::{AppClient, DecodedStatusError, decode_status_error, default_workspace};
@@ -203,7 +203,9 @@ async fn source_from_credential_stream(
                     .map_or(authorization.input_key.as_str(), String::as_str);
                 println!("Open this URL to connect {label}:");
                 println!("{}", authorization.authorization_url);
-                open_url(&authorization.authorization_url);
+                if let Err(err) = crate::browser::open_url(&authorization.authorization_url) {
+                    println!("{}", style(format!("Could not open browser: {err}")).dim());
+                }
             }
             Some(import_source_response::Event::Source(source)) => {
                 return Ok(source);
@@ -872,19 +874,19 @@ fn oauth_error(action: &str, error: &tonic::Status) -> anyhow::Error {
 
 fn prompt_oauth_credential_inputs(
     oauth: &ManifestOAuthCredentialSpec,
-) -> Result<Vec<SourceVariable>, anyhow::Error> {
+) -> Result<Vec<OAuthCredentialInput>, anyhow::Error> {
     let mut values = Vec::new();
     if let Some(input_key) = oauth.client.id.input.as_deref()
         && let Some(value) = prompt_oauth_client_id(input_key, oauth.client.id.default.as_deref())?
     {
-        values.push(SourceVariable {
+        values.push(OAuthCredentialInput {
             key: input_key.to_string(),
             value,
         });
     }
     if let Some(secret) = oauth.client.secret.as_ref() {
         let value = prompt_oauth_client_secret(&secret.input)?;
-        values.push(SourceVariable {
+        values.push(OAuthCredentialInput {
             key: secret.input.clone(),
             value,
         });
@@ -929,25 +931,6 @@ fn prompt_oauth_client_secret(input_key: &str) -> Result<String, anyhow::Error> 
         ));
     }
     Ok(value)
-}
-
-fn open_url(url: &str) {
-    let result = if cfg!(target_os = "macos") {
-        std::process::Command::new("open").arg(url).status()
-    } else if cfg!(target_os = "linux") {
-        std::process::Command::new("xdg-open").arg(url).status()
-    } else if cfg!(target_os = "windows") {
-        std::process::Command::new("cmd")
-            .args(["/c", "start", url])
-            .status()
-    } else {
-        return;
-    };
-    match result {
-        Ok(status) if status.success() => {}
-        Ok(status) => println!("{}", style(format!("Browser exited with {status}")).dim()),
-        Err(err) => println!("{}", style(format!("Could not open browser: {err}")).dim()),
-    }
 }
 
 fn print_input_hint(input: &ManifestInputSpec) {
