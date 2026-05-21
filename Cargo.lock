@@ -1096,6 +1096,7 @@ dependencies = [
  "httpdate",
  "object_store",
  "opentelemetry",
+ "opentelemetry_sdk",
  "parquet",
  "reqwest",
  "serde",
@@ -1106,6 +1107,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-opentelemetry",
+ "tracing-subscriber",
  "urlencoding",
  "wiremock",
 ]
