@@ -1066,6 +1066,7 @@ dependencies = [
  "arrow",
  "coral-api",
  "coral-app",
+ "coral-spec",
  "http-body 1.0.1",
  "opentelemetry",
  "opentelemetry_sdk",
@@ -5987,7 +5988,9 @@ dependencies = [
  "coral-spec",
  "insta",
  "pulldown-cmark",
+ "serde",
  "serde_json",
+ "serde_yaml",
  "walkdir",
 ]
 

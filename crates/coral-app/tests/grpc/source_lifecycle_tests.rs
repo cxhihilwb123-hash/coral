@@ -11,7 +11,7 @@ use coral_api::v1::{
     ExplainSqlRequest, GetSourceInfoRequest, GetSourceRequest, ImportSourceRequest,
     ListCatalogRequest, PaginationRequest, QueryTestFailure, QueryTestSuccess, SourceOrigin,
     SourceSecret, SourceVariable, ValidateSourceRequest, Workspace, catalog_item,
-    query_test_result,
+    query_test_result, source_input_spec::Input as ProtoSourceInput,
 };
 use coral_client::default_workspace;
 use tempfile::TempDir;
@@ -42,6 +42,9 @@ async fn import_source_persists_and_lists() {
     let config_raw =
         fs::read_to_string(harness.config_dir().join("config.toml")).expect("read config");
     assert!(config_raw.contains("[workspaces.default.sources.local_messages]"));
+    assert!(config_raw.contains("secrets = []"));
+    assert!(!config_raw.contains("credential_set_id"));
+    assert!(!config_raw.contains("[workspaces.default.credentials"));
     assert!(!config_raw.contains("manifest_yaml = "));
     assert!(!config_raw.contains("manifest_file = "));
 
@@ -833,7 +836,12 @@ async fn get_source_info_uses_effective_installed_imported_manifest() {
     assert!(info.installed);
     assert_eq!(info.inputs.len(), 2);
     assert_eq!(info.inputs[0].key, "API_BASE");
-    assert_eq!(info.inputs[0].default_value, "https://example.com");
+    match info.inputs[0].input.as_ref().expect("input metadata") {
+        ProtoSourceInput::Variable(variable) => {
+            assert_eq!(variable.default_value, "https://example.com");
+        }
+        ProtoSourceInput::Secret(_) => panic!("expected variable input"),
+    }
     assert_eq!(info.inputs[1].key, "API_TOKEN");
 }
 
@@ -1055,7 +1063,7 @@ origin = "bundled"
     )
     .expect("write config");
 
-    // Write the secret file so the secret store can find it.
+    // Write the source secret file so validation can reach variable checks.
     let secret_dir = config_dir
         .join("workspaces")
         .join("default")
